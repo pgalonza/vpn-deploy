@@ -104,7 +104,7 @@
       ansible.builtin.file:
         path: /opt/amnezia
         state: directory
-        mode: 0755
+        mode: "0755"
         owner: root
         group: root
 
@@ -112,7 +112,7 @@
       ansible.builtin.get_url:
         url: https://raw.githubusercontent.com/amnezia-vpn/amnezia-client/refs/heads/dev/client/server_scripts/setup_host_firewall.sh
         dest: /opt/amnezia/setup_host_firewall.sh
-        mode: 0744
+        mode: "0744"
         owner: root
         group: root
 
@@ -121,7 +121,7 @@
         path: /opt/amnezia/setup_host_firewall.sh
         line: "#!/bin/bash"
         insertbefore: BOF
-        mode: 0744
+        mode: "0744"
         owner: root
         group: root
 
@@ -129,7 +129,7 @@
       ansible.builtin.copy:
         src: setup-host-firewall.service
         dest: /etc/systemd/system/setup-host-firewall.service
-        mode: 0644
+        mode: "0644"
         owner: root
         group: root
       notify:

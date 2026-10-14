@@ -1,0 +1,14 @@
+---
+# --- SOCKS5 Proxy (3proxy) ---
+socks_proxy_version: 0.9.9
+socks_proxy_port: 1080
+socks_proxy_http_port: 3128
+socks_proxy_dir: socks-proxy
+
+# Reference to encrypted vault data
+socks_proxy_users: "{{ vault_socks_proxy_users }}"
+
+# --- MTProxy (telemt) ---
+mtproxy_version: 3.5.7
+mtproxy_port: 1081
+mtproxy_dir: mtproxy

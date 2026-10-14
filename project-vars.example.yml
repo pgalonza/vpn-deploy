@@ -23,15 +23,23 @@ crowdsec_firewall_bouncer_type: nftables
 
 # --- SOCKS5 Proxy (3proxy) ---
 # 3proxy image version
-proxy_version: 0.9.6
+socks_proxy_version: 0.9.6
 # SOCKS5 proxy port (listens on localhost)
-proxy_socks_port: 8080
+socks_proxy_port: 8080
 # Directory for the proxy docker-compose (in the user's home)
-proxy_socks_dir: socks-proxy
+socks_proxy_dir: socks-proxy
 # SOCKS5 proxy users (name and password in plain text)
 # Use Ansible Vault for production environments
-proxy_users:
+socks_proxy_users:
   - { name: socks, password: socks }
+
+# --- MTProxy (telemt) ---
+# 3proxy image version
+mtsocks_proxy_version: 3.5.7
+# SOCKS5 proxy port (listens on localhost)
+mtproxy_port: 8081
+# Directory for the proxy docker-compose (in the user's home)
+mtproxy_dir: mtproxy
 
 # --- VPN Container ---
 # Amnezia VPN container name (must match the name in the Amnezia docker-compose)

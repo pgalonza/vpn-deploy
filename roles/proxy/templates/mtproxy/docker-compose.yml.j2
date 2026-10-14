@@ -1,0 +1,91 @@
+services:
+  telemt:
+    image: ghcr.io/telemt/telemt:{{ mtsocks_proxy_version }}
+    container_name: telemt
+    restart: on-failure:3
+    ports:
+      # - "{{ mtproxy_port }}:{{ mtproxy_port }}"
+      - "127.0.0.1:9090:9090"
+      - "127.0.0.1:9091:9091"
+    working_dir: /run/telemt
+    command: ["/etc/telemt/config.toml"]
+    configs:
+      - source: app_config
+        target: /etc/telemt/config.toml
+    tmpfs:
+      - /run/telemt:rw,mode=1777,size=4m
+    environment:
+      - RUST_LOG=info
+    healthcheck:
+      test: [ "CMD", "/app/telemt", "healthcheck", "/etc/telemt/config.toml", "--mode", "liveness" ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 262144
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
+    networks:
+      mtproxy:
+        ipv4_address: 172.31.0.30
+
+configs:
+  app_config:
+    content: |
+      [general]
+      use_middle_proxy = true
+      log_level = "normal"
+
+      [general.modes]
+      classic = false
+      secure = false
+      tls = true
+
+      [general.links]
+      show = "*"
+
+      [server]
+      port = {{ mtproxy_port }}
+      metrics_port = 9090
+      metrics_listen = "127.0.0.1:9090"
+      metrics_whitelist = ["127.0.0.1/32", "::1/128"]
+
+      [server.api]
+      enabled = true
+      listen = "127.0.0.1:9091"
+      whitelist = ["127.0.0.1/32", "::1/128"]
+      minimal_runtime_enabled = false
+      minimal_runtime_cache_ttl_ms = 1000
+
+      [[server.listeners]]
+      ip = "0.0.0.0"
+
+      [censorship]
+      tls_domain = "petrovich.ru"
+      mask = true
+      tls_emulation = true
+      tls_front_dir = "tlsfront"
+
+      [access.users]
+      hello = "00000000000000000000000000000000"
+
+
+networks:
+  mtproxy:
+    ipam:
+      driver: default
+      config:
+        - subnet: 172.31.0.24/29

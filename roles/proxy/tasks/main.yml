@@ -1,0 +1,9 @@
+---
+# Playbook: Socks-proxy deployment
+- name: Socks-proxy
+  ansible.builtin.import_tasks: sosks-proxy.yml
+  tags: sosks-proxy
+
+- name: MTProxy
+  ansible.builtin.import_tasks: mtproxy.yml
+  tags: mtproxy.yml

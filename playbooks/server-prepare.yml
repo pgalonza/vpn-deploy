@@ -17,22 +17,6 @@
     - ../vars/project-vars.yml
 
   # ---------------------------------------------------------------------------
-  # PRE-TASKS: System preparation
-  # ---------------------------------------------------------------------------
-  pre_tasks:
-    - name: Install dnf-plugin-versionlock (RedHat)
-      ansible.builtin.dnf:
-        name: dnf-plugin-versionlock
-        state: present
-      when: ansible_facts['os_family'] == "RedHat"
-
-    - name: Remove existing version locks for packages
-      community.general.dnf_versionlock:
-        name: "{{ lock_packages }}"
-        state: absent
-      when: ansible_facts['os_family'] == "RedHat"
-
-  # ---------------------------------------------------------------------------
   # TASKS: Server setup
   # ---------------------------------------------------------------------------
   tasks:
@@ -140,13 +124,6 @@
         name: setup-host-firewall.service
         state: started
         enabled: true
-
-    # --- Package Version Pinning ---
-    - name: Lock package versions (RedHat)
-      community.general.dnf_versionlock:
-        name: "{{ lock_packages }}"
-        state: present
-      when: ansible_facts['os_family'] == "RedHat"
 
   # ---------------------------------------------------------------------------
   # HANDLERS

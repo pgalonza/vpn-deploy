@@ -14,7 +14,7 @@
     - pgalonza.linux.monitoring
     - pgalonza.linux.bash_profile
   vars_files:
-    - ../vars/project-vars.yml
+    - ./vars/project-vars.yml
 
   # ---------------------------------------------------------------------------
   # TASKS: Server setup
@@ -111,7 +111,7 @@
 
     - name: Deploy systemd unit for host firewall setup
       ansible.builtin.copy:
-        src: ../files/setup-host-firewall.service
+        src: ./files/setup-host-firewall.service
         dest: /etc/systemd/system/setup-host-firewall.service
         mode: "0644"
         owner: root

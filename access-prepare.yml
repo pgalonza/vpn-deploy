@@ -12,7 +12,7 @@
   roles:
     - prepare
   vars_files:
-    - ../vars/project-vars.yml
+    - ./vars/project-vars.yml
 
   pre_tasks:
     - name: Disable Firewalld service

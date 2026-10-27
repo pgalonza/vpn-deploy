@@ -1,16 +1,13 @@
 ---
 # =============================================================================
-# Playbook: Package updates
+# Playbook: Proxy deployment
 # =============================================================================
-# Updates system packages on the VPN server.
-# Runs the package_updates role from the pgalonza.linux collection.
+# Deploys a Proxy container in Docker and connects it to the VPN network.
 # =============================================================================
-- name: Package updates
+- name: Proxy configuration
   hosts: all
   become: true
-  collections:
-    - pgalonza.linux
-  roles:
-    - package_updates
   vars_files:
-    - ../vars/project-vars.yml
+    - ./vars/project-vars.yml
+  roles:
+    - proxy

@@ -6,4 +6,4 @@
 
 - name: MTProxy
   ansible.builtin.import_tasks: mtproxy.yml
-  tags: mtproxy.yml
+  tags: mtproxy

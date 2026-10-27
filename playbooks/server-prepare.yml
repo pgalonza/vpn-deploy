@@ -17,22 +17,6 @@
     - ../vars/project-vars.yml
 
   # ---------------------------------------------------------------------------
-  # PRE-TASKS: System preparation
-  # ---------------------------------------------------------------------------
-  pre_tasks:
-    - name: Install dnf-plugin-versionlock (RedHat)
-      ansible.builtin.dnf:
-        name: dnf-plugin-versionlock
-        state: present
-      when: ansible_facts['os_family'] == "RedHat"
-
-    - name: Remove existing version locks for packages
-      community.general.dnf_versionlock:
-        name: "{{ lock_packages }}"
-        state: absent
-      when: ansible_facts['os_family'] == "RedHat"
-
-  # ---------------------------------------------------------------------------
   # TASKS: Server setup
   # ---------------------------------------------------------------------------
   tasks:
@@ -127,7 +111,7 @@
 
     - name: Deploy systemd unit for host firewall setup
       ansible.builtin.copy:
-        src: setup-host-firewall.service
+        src: ../files/setup-host-firewall.service
         dest: /etc/systemd/system/setup-host-firewall.service
         mode: "0644"
         owner: root
@@ -140,13 +124,6 @@
         name: setup-host-firewall.service
         state: started
         enabled: true
-
-    # --- Package Version Pinning ---
-    - name: Lock package versions (RedHat)
-      community.general.dnf_versionlock:
-        name: "{{ lock_packages }}"
-        state: present
-      when: ansible_facts['os_family'] == "RedHat"
 
   # ---------------------------------------------------------------------------
   # HANDLERS

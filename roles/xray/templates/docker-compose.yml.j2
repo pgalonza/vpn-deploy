@@ -4,7 +4,6 @@ services:
     image: "{{ xray_image }}:{{ xray_image_tag }}"
     container_name: "{{ xray_container_name }}"
     restart: unless-stopped
-    user: "65532:65532"
     read_only: true
     cap_drop:
       - ALL

@@ -15,6 +15,15 @@ all:
       ansible_port: 22
       # Path to the SSH private key
       ansible_ssh_private_key_file: ~/.ssh/id_ed25519
+      # --- Xray (VLESS + XTLS-Vision + REALITY) ---
+      # Uncomment to deploy xray.yml on this host. Each host can use its own
+      # destination and client list.
+      # xray_reality_dest: "www.microsoft.com:443"
+      # xray_reality_server_names:
+      #   - www.microsoft.com
+      # xray_clients:
+      #   - { name: phone }
+      #   - { name: laptop }
   vars:
     # Variables common to all hosts (can be overridden in group_vars)
     ansible_python_interpreter: /usr/bin/python3

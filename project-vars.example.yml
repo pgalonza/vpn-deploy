@@ -45,6 +45,18 @@ mtproxy_dir: mtproxy
 # Amnezia VPN container name (must match the name in the Amnezia docker-compose)
 vpn_container_name: vpn
 
+# --- Xray (VLESS + XTLS-Vision + REALITY) ---
+# Only needed for hosts running xray.yml. Prefer host_vars so that each host
+# can use its own REALITY destination. Uncomment and adjust as needed.
+# xray_clients is the full list of clients; removing an entry revokes it and
+# forgets its credentials, use `state: absent` to keep them for re-enabling.
+# xray_reality_dest: "www.microsoft.com:443"
+# xray_reality_server_names:
+#   - www.microsoft.com
+# xray_clients:
+#   - { name: phone }
+#   - { name: laptop }
+
 # --- Package Version Pinning ---
 # python3-pip version
 pip_packages_version: 21.3.1

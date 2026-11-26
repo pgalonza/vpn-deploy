@@ -3,7 +3,7 @@
 - name: Look up existing state for client {{ item.name }}
   ansible.builtin.set_fact:
     _xray_existing_client: >-
-      {{ xray_state_data.clients | default([])
+      {{ xray_state_data.clients | default([], true)
          | selectattr('name', 'equalto', item.name)
          | list | first | default({}) }}
   no_log: true
@@ -11,10 +11,8 @@
 - name: Resolve UUID for client {{ item.name }}
   ansible.builtin.set_fact:
     _xray_client_uuid: >-
-      {%- if item.uuid is defined and item.uuid | length > 0 -%}
+      {%- if item.uuid is defined -%}
       {{ item.uuid }}
-      {%- elif item.name in (xray_rotate_clients | default([])) -%}
-      {{ '' }}
       {%- else -%}
       {{ _xray_existing_client.uuid | default('', true) }}
       {%- endif -%}
@@ -39,13 +37,10 @@
     _xray_client_short_id: >-
       {%- if item.short_id is defined -%}
       {{ item.short_id }}
-      {%- elif _xray_existing_client.short_id is defined -%}
-      {{ _xray_existing_client.short_id }}
-      {%- elif xray_allow_empty_short_id | bool -%}
-      {{ '' }}
       {%- else -%}
-      __generate__
+      {{ _xray_existing_client.short_id | default('', true) }}
       {%- endif -%}
+  when: item.short_id is defined or _xray_existing_client.short_id is defined
 
 - name: Generate short ID for client {{ item.name }}
   ansible.builtin.command:
@@ -54,12 +49,12 @@
   become: false
   register: _xray_short_id_cmd
   changed_when: true
-  when: _xray_client_short_id == '__generate__'
+  when: item.short_id is not defined and _xray_existing_client.short_id is not defined
 
 - name: Store generated short ID for client {{ item.name }}
   ansible.builtin.set_fact:
     _xray_client_short_id: "{{ _xray_short_id_cmd.stdout | trim }}"
-  when: _xray_client_short_id == '__generate__'
+  when: not (_xray_short_id_cmd.skipped | default(false))
 
 - name: Register client {{ item.name }}
   ansible.builtin.set_fact:

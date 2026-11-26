@@ -2,16 +2,6 @@
 - name: Publish client artifacts
   when: xray_publish_artifacts | bool
   block:
-    - name: Ensure secrets were resolved before publishing artifacts
-      ansible.builtin.assert:
-        that:
-          - xray_effective_clients is defined
-          - xray_public_key_current is defined
-        fail_msg: >-
-          Secrets are not resolved. Run the role without --tags or include
-          --tags xray-secrets before --tags xray-artifacts.
-        quiet: true
-
     - name: Ensure the local artifacts directory exists
       ansible.builtin.file:
         path: "{{ xray_artifacts_dir }}"
@@ -33,17 +23,33 @@
       vars:
         xray_client: "{{ item }}"
 
+    - name: Build the list of present client names
+      ansible.builtin.set_fact:
+        xray_present_client_names: >-
+          {{ xray_effective_clients
+             | selectattr('state', 'equalto', 'present')
+             | map(attribute='name') | list }}
+
+    - name: Find published client artifacts
+      ansible.builtin.find:
+        paths: "{{ xray_artifacts_dir }}"
+        patterns: "client-*.json"
+      delegate_to: localhost
+      become: false
+      register: xray_artifact_files
+
     - name: Remove artifacts of revoked or removed clients
       ansible.builtin.file:
-        path: "{{ xray_artifacts_dir }}/client-{{ item }}.json"
+        path: "{{ item.path }}"
         state: absent
       delegate_to: localhost
       become: false
-      loop: >-
-        {{ ((xray_effective_clients | selectattr('state', 'equalto', 'absent')
-             | map(attribute='name') | list)
-            + (xray_unmanaged_state_clients | default([]) | map(attribute='name') | list))
-           | unique | list }}
+      loop: "{{ xray_artifact_files.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      when: >-
+        (item.path | basename | regex_replace('^client-', '') | regex_replace('[.]json$', ''))
+        not in xray_present_client_names
 
     - name: Render connection links
       ansible.builtin.template:
@@ -53,15 +59,8 @@
       delegate_to: localhost
       become: false
 
-    - name: Read the rendered links
-      ansible.builtin.slurp:
-        src: "{{ xray_artifacts_dir }}/links.txt"
-      delegate_to: localhost
-      become: false
-      register: xray_links_raw
-
     - name: Show connection links
       ansible.builtin.debug:
-        msg: "{{ (xray_links_raw.content | b64decode).splitlines() }}"
+        msg: "{{ lookup('file', xray_artifacts_dir ~ '/links.txt').splitlines() }}"
       delegate_to: localhost
       become: false

@@ -1,4 +1,5 @@
 {% set present_clients = xray_effective_clients | selectattr('state', 'equalto', 'present') | list %}
+{% set short_ids = present_clients | map(attribute='short_id') | unique | list %}
 {% set log_settings = {'loglevel': xray_log_level} %}
 {% if xray_access_log | bool %}
 {%   set _ = log_settings.update({'access': '/var/log/xray/access.log'}) %}
@@ -17,7 +18,7 @@
       "settings": {
         "clients": [
 {% for client in present_clients %}
-          {{ {'id': client.uuid, 'flow': client.flow | default('xtls-rprx-vision'), 'email': client.name ~ '@xray'} | to_json }}{{ "," if not loop.last else "" }}
+          {{ {'id': client.uuid, 'flow': client.flow, 'email': client.name ~ '@xray'} | to_json }}{{ "," if not loop.last else "" }}
 {% endfor %}
         ],
         "decryption": "none"
@@ -30,7 +31,7 @@
           "xver": 0,
           "serverNames": {{ xray_reality_server_names | to_json }},
           "privateKey": {{ xray_private_key_current | to_json }},
-          "shortIds": {{ xray_short_ids | to_json }}
+          "shortIds": {{ (short_ids if short_ids else ['']) | to_json }}
         }
       },
       "sniffing": {

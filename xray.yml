@@ -1,0 +1,15 @@
+---
+# =============================================================================
+# Playbook: Xray (VLESS + XTLS-Vision + REALITY)
+# =============================================================================
+# Deploys Xray in Docker with a REALITY-based VLESS inbound.
+# Per-host variables (xray_reality_dest, xray_reality_server_names, xray_clients)
+# must be defined in host_vars, inventory or vars/project-vars.yml.
+# =============================================================================
+- name: Xray (VLESS + REALITY)
+  hosts: all
+  become: true
+  vars_files:
+    - ./vars/project-vars.yml
+  roles:
+    - xray

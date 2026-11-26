@@ -33,6 +33,7 @@ flowchart TD
         F[proxy.yml]
         G[package-updates.yml]
         H[server-audit.yml]
+        Q[xray.yml]
     end
 
     D -->|Configure| H[VPS Server]
@@ -49,6 +50,8 @@ flowchart TD
 
     H -->|Check| P[Security Audit]
 
+    Q -->|Deploy| R[Xray VLESS + REALITY]
+
     style A fill:#4a90d9,color:#fff
     style B fill:#2da44e,color:#fff
     style H fill:#e05a2c,color:#fff
@@ -61,6 +64,7 @@ flowchart TD
 | Component | Purpose |
 |---|---|
 | **Amnezia VPN** | Main VPN server (Docker container) |
+| **Xray (VLESS+REALITY)** | Optional VLESS + XTLS-Vision + REALITY endpoint on port 443 |
 | **3proxy** | SOCKS5 proxy for additional use cases |
 | **CrowdSec** | Intrusion detection and blocking system |
 | **nftables** | Firewall (replacement for iptables) |
@@ -169,6 +173,9 @@ ansible-playbook -i inventory/production.yml playbooks/package-updates.yml
 
 # Step 5 (optional): Audit the server
 ansible-playbook -i inventory/production.yml playbooks/server-audit.yml
+
+# Step 6 (optional): Deploy Xray (VLESS + REALITY)
+ansible-playbook -i inventory/production.yml xray.yml
 ```
 
 If you encrypted the vault, add `--ask-vault-pass` or `--vault-password-file vault-password`:
@@ -212,7 +219,26 @@ SOCKS5 proxy (3proxy) deployment.
 - Installs Python dependencies (`requests`)
 - Connects the VPN container to the proxy network
 
-### [`package-updates.yml`](playbooks/package-updates.yml)
+### [`xray.yml`](xray.yml)
+
+VLESS + XTLS-Vision + REALITY endpoint (optional).
+
+**What it does:**
+- Generates and persists the REALITY keypair and per-client UUIDs/shortIds on the controller
+- Deploys the Xray container with a hardened compose file (`read_only`, `cap_drop`, exec healthcheck)
+- Publishes `links.txt` and `client-<name>.json` into `local-files/xray/<host>/`
+- Waits for the container healthcheck and cleans up artifacts of revoked clients
+- Optional checks: `--tags xray-probe` (REALITY destination, TLS 1.3 + ALPN h2) and
+  `--tags xray-verify` (public endpoint serves the destination certificate)
+
+BBR tuning moved to `server-prepare.yml` (`--tags tuning`).
+
+See [`roles/xray/README.md`](roles/xray/README.md) for variables, tags and rotation scenarios.
+
+> **Firewall:** Docker-published ports are DNATed and bypass host `INPUT` rules.
+> Restrict the Xray port with the provider security group or a `DOCKER-USER` rule.
+
+### [`package-updates.yml`](package-updates.yml)
 
 System package updates for the VPN server.
 
@@ -247,6 +273,18 @@ Server security audit.
 | `vpn_container_name` | `vpn` | Amnezia container name |
 | `pip_packages_version` | `21.3.1` | python3-pip version |
 | `requests_version` | `2.32.5` | requests library version |
+
+### Xray Variables (per-host recommended)
+
+| Variable | Default | Description |
+|---|---|---|
+| `xray_reality_dest` | — | REALITY destination, e.g. `www.microsoft.com:443` |
+| `xray_reality_server_names` | `[]` | SNI list, e.g. `["www.microsoft.com"]` |
+| `xray_clients` | `phone`, `laptop` | Clients (`name`, optional `state`/`uuid`/`short_id`/`flow`) |
+| `xray_port` | `443` | Published port |
+| `xray_compose_dir` | `/home/{{ vpn_user }}/xray` | Compose project directory |
+
+Full list: [`roles/xray/README.md`](roles/xray/README.md).
 
 ### Vault Variables ([`group_vars/vault.yml`](group_vars/vault.yml))
 
@@ -315,6 +353,9 @@ vpn-deploy/
 │       └── project-vars.yml      # Variables example
 ├── plans/
 │   └── refactoring-plan.md       # Refactoring plan
+├── roles/
+│   └── xray/                     # VLESS + XTLS-Vision + REALITY role
+├── xray.yml                      # Xray deployment playbook
 ├── project-vars.example.yml      # Example variables (for copying)
 ├── inventory.example.yml         # Example inventory (for copying)
 ├── requirements.yml              # Ansible dependencies (collections)

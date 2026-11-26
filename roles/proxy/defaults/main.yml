@@ -4,6 +4,7 @@ socks_proxy_version: 0.9.9
 socks_proxy_port: 1080
 socks_proxy_http_port: 3128
 socks_proxy_dir: socks-proxy
+socks_proxy_compose_dir: "/home/{{ vpn_user }}/{{ socks_proxy_dir }}"
 
 # Reference to encrypted vault data
 socks_proxy_users: "{{ vault_socks_proxy_users }}"

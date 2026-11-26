@@ -1,0 +1,67 @@
+---
+- name: Publish client artifacts
+  when: xray_publish_artifacts | bool
+  block:
+    - name: Ensure secrets were resolved before publishing artifacts
+      ansible.builtin.assert:
+        that:
+          - xray_effective_clients is defined
+          - xray_public_key_current is defined
+        fail_msg: >-
+          Secrets are not resolved. Run the role without --tags or include
+          --tags xray-secrets before --tags xray-artifacts.
+        quiet: true
+
+    - name: Ensure the local artifacts directory exists
+      ansible.builtin.file:
+        path: "{{ xray_artifacts_dir }}"
+        state: directory
+        mode: "0700"
+      delegate_to: localhost
+      become: false
+
+    - name: Render per-client configuration files
+      ansible.builtin.template:
+        src: client.json.j2
+        dest: "{{ xray_artifacts_dir }}/client-{{ item.name }}.json"
+        mode: "0600"
+      delegate_to: localhost
+      become: false
+      loop: "{{ xray_effective_clients | selectattr('state', 'equalto', 'present') | list }}"
+      loop_control:
+        label: "{{ item.name }}"
+      vars:
+        xray_client: "{{ item }}"
+
+    - name: Remove artifacts of revoked or removed clients
+      ansible.builtin.file:
+        path: "{{ xray_artifacts_dir }}/client-{{ item }}.json"
+        state: absent
+      delegate_to: localhost
+      become: false
+      loop: >-
+        {{ ((xray_effective_clients | selectattr('state', 'equalto', 'absent')
+             | map(attribute='name') | list)
+            + (xray_unmanaged_state_clients | default([]) | map(attribute='name') | list))
+           | unique | list }}
+
+    - name: Render connection links
+      ansible.builtin.template:
+        src: links.txt.j2
+        dest: "{{ xray_artifacts_dir }}/links.txt"
+        mode: "0600"
+      delegate_to: localhost
+      become: false
+
+    - name: Read the rendered links
+      ansible.builtin.slurp:
+        src: "{{ xray_artifacts_dir }}/links.txt"
+      delegate_to: localhost
+      become: false
+      register: xray_links_raw
+
+    - name: Show connection links
+      ansible.builtin.debug:
+        msg: "{{ (xray_links_raw.content | b64decode).splitlines() }}"
+      delegate_to: localhost
+      become: false

@@ -1,0 +1,4 @@
+{% set sni = xray_reality_server_names | first -%}
+{% for client in xray_effective_clients | selectattr('state', 'equalto', 'present') | list -%}
+vless://{{ client.uuid }}@{{ xray_public_host }}:{{ xray_port }}?type=tcp&security=reality&encryption=none&flow={{ client.flow | default('xtls-rprx-vision') }}&sni={{ sni }}&fp=chrome&pbk={{ xray_public_key_current }}&sid={{ client.short_id }}&spx={{ xray_reality_spider_x | replace('/', '%2F') }}#xray-{{ inventory_hostname }}-{{ client.name }}
+{% endfor -%}

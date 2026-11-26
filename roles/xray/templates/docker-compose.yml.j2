@@ -1,0 +1,42 @@
+---
+services:
+  xray:
+    image: "{{ xray_image }}:{{ xray_image_tag }}"
+    container_name: "{{ xray_container_name }}"
+    restart: unless-stopped
+    user: "65532:65532"
+    read_only: true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "{{ xray_bind }}:{{ xray_port }}:{{ xray_port }}/tcp"
+    volumes:
+      - ./config.json:/usr/local/etc/xray/config.json:ro
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m,mode=1777
+      - /var/log/xray:rw,noexec,nosuid,size=16m,mode=1777
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 262144
+    healthcheck:
+      test:
+        - CMD
+        - /usr/local/bin/xray
+        - run
+        - "-test"
+        - "-confdir"
+        - /usr/local/etc/xray/
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"

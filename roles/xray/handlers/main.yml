@@ -1,0 +1,5 @@
+---
+- name: Restart Xray container
+  community.docker.docker_compose_v2:
+    project_src: "/home/{{ vpn_user }}/{{ xray_dir }}"
+    state: restarted

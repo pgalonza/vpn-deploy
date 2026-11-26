@@ -1,0 +1,74 @@
+---
+# Resolves credentials for a single client (called from secrets.yml with `item`).
+- name: Look up existing state for client {{ item.name }}
+  ansible.builtin.set_fact:
+    _xray_existing_client: >-
+      {{ xray_state_data.clients | default([])
+         | selectattr('name', 'equalto', item.name)
+         | list | first | default({}) }}
+  no_log: true
+
+- name: Resolve UUID for client {{ item.name }}
+  ansible.builtin.set_fact:
+    _xray_client_uuid: >-
+      {%- if item.uuid is defined and item.uuid | length > 0 -%}
+      {{ item.uuid }}
+      {%- elif item.name in (xray_rotate_clients | default([])) -%}
+      {{ '' }}
+      {%- else -%}
+      {{ _xray_existing_client.uuid | default('', true) }}
+      {%- endif -%}
+  no_log: true
+
+- name: Generate UUID for client {{ item.name }}
+  ansible.builtin.command:
+    cmd: "docker run --rm {{ xray_image }}:{{ xray_image_tag }} uuid"
+  register: _xray_uuid_cmd
+  changed_when: true
+  no_log: true
+  when: _xray_client_uuid | length == 0
+
+- name: Store generated UUID for client {{ item.name }}
+  ansible.builtin.set_fact:
+    _xray_client_uuid: "{{ _xray_uuid_cmd.stdout | trim }}"
+  when: not (_xray_uuid_cmd.skipped | default(false))
+  no_log: true
+
+- name: Resolve short ID for client {{ item.name }}
+  ansible.builtin.set_fact:
+    _xray_client_short_id: >-
+      {%- if item.short_id is defined -%}
+      {{ item.short_id }}
+      {%- elif _xray_existing_client.short_id is defined -%}
+      {{ _xray_existing_client.short_id }}
+      {%- elif xray_allow_empty_short_id | bool -%}
+      {{ '' }}
+      {%- else -%}
+      __generate__
+      {%- endif -%}
+
+- name: Generate short ID for client {{ item.name }}
+  ansible.builtin.command:
+    cmd: openssl rand -hex 8
+  delegate_to: localhost
+  become: false
+  register: _xray_short_id_cmd
+  changed_when: true
+  when: _xray_client_short_id == '__generate__'
+
+- name: Store generated short ID for client {{ item.name }}
+  ansible.builtin.set_fact:
+    _xray_client_short_id: "{{ _xray_short_id_cmd.stdout | trim }}"
+  when: _xray_client_short_id == '__generate__'
+
+- name: Register client {{ item.name }}
+  ansible.builtin.set_fact:
+    xray_effective_clients: >-
+      {{ xray_effective_clients + [{
+           'name': item.name,
+           'uuid': _xray_client_uuid,
+           'short_id': _xray_client_short_id,
+           'flow': item.flow | default('xtls-rprx-vision'),
+           'state': item.state | default('present')
+         }] }}
+  no_log: true

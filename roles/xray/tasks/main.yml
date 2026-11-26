@@ -1,0 +1,52 @@
+---
+# Xray role entry point.
+# Task files are imported statically so that tags are inherited by all
+# inner tasks. Running `--tags xray-rotate` replays the full pipeline
+# (preflight -> secrets -> deploy -> artifacts -> verify) with rotation vars.
+- name: Preflight checks
+  ansible.builtin.import_tasks: preflight.yml
+  tags:
+    - xray
+    - xray-preflight
+    - xray-rotate
+
+- name: Resolve secrets and state
+  ansible.builtin.import_tasks: secrets.yml
+  tags:
+    - xray
+    - xray-secrets
+    - xray-rotate
+
+- name: Deploy Xray
+  ansible.builtin.import_tasks: deploy.yml
+  tags:
+    - xray
+    - xray-deploy
+    - xray-rotate
+
+- name: Apply pending handlers before verification
+  ansible.builtin.meta: flush_handlers
+  tags:
+    - xray
+    - xray-deploy
+    - xray-rotate
+
+- name: Tune network stack
+  ansible.builtin.import_tasks: tune.yml
+  tags:
+    - xray
+    - xray-tune
+
+- name: Publish client artifacts
+  ansible.builtin.import_tasks: artifacts.yml
+  tags:
+    - xray
+    - xray-artifacts
+    - xray-rotate
+
+- name: Verify deployment
+  ansible.builtin.import_tasks: verify.yml
+  tags:
+    - xray
+    - xray-verify
+    - xray-rotate

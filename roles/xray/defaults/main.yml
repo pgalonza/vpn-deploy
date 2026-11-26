@@ -1,0 +1,47 @@
+---
+# --- Image and container ---
+xray_image: ghcr.io/xtls/xray-core
+xray_image_tag: "26.11.9"
+xray_container_name: xray
+xray_dir: xray
+xray_profile: reality_vision
+xray_port: 443
+xray_bind: 0.0.0.0
+xray_public_host: "{{ ansible_host | default(inventory_hostname) }}"
+xray_verify_host: "{{ xray_public_host }}"
+
+# --- Logs and routing ---
+xray_log_level: warning
+xray_access_log: false
+xray_block_bittorrent: true
+
+# --- Tuning ---
+xray_tune_bbr: true
+
+# --- REALITY (no defaults on purpose) ---
+xray_reality_dest: ""
+xray_reality_server_names: []
+xray_reality_spider_x: "/"
+xray_allow_empty_short_id: true
+xray_extra_short_ids: []
+
+# --- Clients ---
+# state: absent excludes the client from config.json (revocation) but keeps
+# the state entry, so the same UUID can be re-enabled later.
+# uuid / short_id / flow are optional per-client overrides.
+xray_clients:
+  - { name: phone }
+  - { name: laptop }
+
+# --- Rotation (run with --tags xray-rotate) ---
+xray_rotate_clients: []
+xray_rotate_private_key: false
+
+# --- Optional key overrides (both must be provided together) ---
+# xray_private_key: ""
+# xray_public_key: ""
+
+# --- Artifacts and state (controller side) ---
+xray_state_file: "{{ playbook_dir }}/local-files/xray/{{ inventory_hostname }}.yml"
+xray_artifacts_dir: "{{ playbook_dir }}/local-files/xray/{{ inventory_hostname }}"
+xray_publish_artifacts: true

@@ -1,0 +1,56 @@
+{% set present_clients = xray_effective_clients | selectattr('state', 'equalto', 'present') | list %}
+{% set log_settings = {'loglevel': xray_log_level} %}
+{% if xray_access_log | bool %}
+{%   set _ = log_settings.update({'access': '/var/log/xray/access.log'}) %}
+{% endif %}
+{% set routing_rules = [] %}
+{% if xray_block_bittorrent | bool %}
+{%   set _ = routing_rules.append({'type': 'field', 'outboundTag': 'block', 'protocol': ['bittorrent']}) %}
+{% endif %}
+{
+  "log": {{ log_settings | to_json }},
+  "inbounds": [
+    {
+      "listen": {{ xray_bind | to_json }},
+      "port": {{ xray_port | int }},
+      "protocol": "vless",
+      "settings": {
+        "clients": [
+{% for client in present_clients %}
+          {{ {'id': client.uuid, 'flow': client.flow | default('xtls-rprx-vision'), 'email': client.name ~ '@xray'} | to_json }}{{ "," if not loop.last else "" }}
+{% endfor %}
+        ],
+        "decryption": "none"
+      },
+      "streamSettings": {
+        "network": "raw",
+        "security": "reality",
+        "realitySettings": {
+          "target": {{ xray_reality_dest | to_json }},
+          "xver": 0,
+          "serverNames": {{ xray_reality_server_names | to_json }},
+          "privateKey": {{ xray_private_key_current | to_json }},
+          "shortIds": {{ xray_short_ids | to_json }}
+        }
+      },
+      "sniffing": {
+        "enabled": true,
+        "destOverride": ["http", "tls", "quic"],
+        "routeOnly": true
+      }
+    }
+  ],
+  "outbounds": [
+    {
+      "protocol": "freedom",
+      "tag": "direct"
+    },
+    {
+      "protocol": "blackhole",
+      "tag": "block"
+    }
+  ],
+  "routing": {
+    "rules": {{ routing_rules | to_json }}
+  }
+}

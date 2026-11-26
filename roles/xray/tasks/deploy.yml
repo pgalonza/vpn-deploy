@@ -1,0 +1,45 @@
+---
+- name: Ensure secrets were resolved before deployment
+  ansible.builtin.assert:
+    that:
+      - xray_private_key_current is defined
+      - xray_effective_clients is defined
+      - xray_short_ids is defined
+    fail_msg: >-
+      Secrets are not resolved. Run the role without --tags or include
+      --tags xray-secrets before --tags xray-deploy.
+    quiet: true
+
+- name: Ensure the Xray directory exists
+  ansible.builtin.file:
+    path: "/home/{{ vpn_user }}/{{ xray_dir }}"
+    state: directory
+    owner: "{{ vpn_user }}"
+    group: "{{ vpn_user }}"
+    mode: "0755"
+
+- name: Render Xray configuration
+  ansible.builtin.template:
+    src: config.json.j2
+    dest: "/home/{{ vpn_user }}/{{ xray_dir }}/config.json"
+    owner: "{{ vpn_user }}"
+    group: "{{ vpn_user }}"
+    mode: "0644"
+  notify: Restart Xray container
+
+- name: Render docker-compose.yml
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "/home/{{ vpn_user }}/{{ xray_dir }}/docker-compose.yml"
+    owner: "{{ vpn_user }}"
+    group: "{{ vpn_user }}"
+    mode: "0600"
+
+- name: Pull the Xray image with Compose
+  community.docker.docker_compose_v2_pull:
+    project_src: "/home/{{ vpn_user }}/{{ xray_dir }}"
+
+- name: Start the Xray service
+  community.docker.docker_compose_v2:
+    project_src: "/home/{{ vpn_user }}/{{ xray_dir }}"
+    state: present

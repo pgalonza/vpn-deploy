@@ -1,0 +1,47 @@
+{
+  "log": {
+    "loglevel": "warning"
+  },
+  "inbounds": [
+    {
+      "listen": "127.0.0.1",
+      "port": 10808,
+      "protocol": "socks",
+      "settings": {
+        "auth": "noauth",
+        "udp": true
+      }
+    }
+  ],
+  "outbounds": [
+    {
+      "protocol": "vless",
+      "settings": {
+        "vnext": [
+          {
+            "address": {{ xray_public_host | to_json }},
+            "port": {{ xray_port | int }},
+            "users": [
+              {
+                "id": {{ xray_client.uuid | to_json }},
+                "encryption": "none",
+                "flow": {{ (xray_client.flow | default('xtls-rprx-vision')) | to_json }}
+              }
+            ]
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "tcp",
+        "security": "reality",
+        "realitySettings": {
+          "serverName": {{ (xray_reality_server_names | first) | to_json }},
+          "fingerprint": "chrome",
+          "publicKey": {{ xray_public_key_current | to_json }},
+          "shortId": {{ xray_client.short_id | to_json }},
+          "spiderX": {{ xray_reality_spider_x | to_json }}
+        }
+      }
+    }
+  ]
+}

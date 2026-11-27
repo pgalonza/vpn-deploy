@@ -1,0 +1,55 @@
+---
+# --- Image and container ---
+singbox_image: ghcr.io/sagernet/sing-box
+singbox_image_tag: "v1.14.5"
+singbox_container_name: sing-box
+singbox_dir: sing-box
+singbox_compose_dir: "/home/{{ vpn_user }}/{{ singbox_dir }}"
+
+# --- Listener ---
+# NaiveProxy needs a domain and a valid certificate. The default port is 443;
+# on a host that already runs Xray use a different port (for example 8443).
+singbox_port: 443
+singbox_bind: 0.0.0.0
+
+# --- Domain and TLS (ACME) ---
+# singbox_domain and singbox_acme_email are required.
+singbox_domain: ""
+singbox_acme_email: ""
+singbox_acme_provider: letsencrypt
+# http -> HTTP-01 (published on singbox_acme_http_port);
+# dns  -> DNS-01, requires singbox_acme_dns01.
+singbox_acme_challenge: http
+singbox_acme_http_port: 80
+# Example for DNS-01:
+# singbox_acme_dns01:
+#   provider: cloudflare
+#   api_token: "..."
+singbox_acme_dns01: {}
+# Path inside the container. The host directory is singbox_compose_dir/data.
+singbox_acme_data_dir: /var/lib/sing-box
+
+# --- Protocol and logs ---
+singbox_log_level: warn
+# When false the inbound listens on TCP only (HTTP/2). When true it also
+# listens on UDP and the UDP port is published for HTTP/3.
+singbox_enable_quic: false
+singbox_quic_congestion_control: bbr
+
+# --- Users ---
+# singbox_users is the full declarative list of users.
+# state: absent removes the user from config.json (revocation) but keeps the
+# state entry, so the same credentials can be re-enabled later.
+# username / password are optional per-user overrides.
+# Removing a user from this list revokes it and forgets its credentials.
+singbox_users:
+  - { name: phone }
+  - { name: laptop }
+
+# --- Client-side settings (generated artifacts only) ---
+singbox_client_inbound_port: 2080
+
+# --- Artifacts and state (controller side) ---
+singbox_state_file: "{{ playbook_dir }}/local-files/singbox/{{ inventory_hostname }}.yml"
+singbox_artifacts_dir: "{{ playbook_dir }}/local-files/singbox/{{ inventory_hostname }}"
+singbox_publish_artifacts: true

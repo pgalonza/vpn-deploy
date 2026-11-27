@@ -1,0 +1,62 @@
+---
+# Resolves credentials for a single user (called from secrets.yml with `item`).
+- name: Validate the definition of user {{ item.name | default('unnamed') }}
+  ansible.builtin.assert:
+    that:
+      - item is mapping
+      - item.name is defined
+      - item.name | length > 0
+      - item.state | default('present') in ['present', 'absent']
+    fail_msg: >-
+      Every singbox_users entry must be a mapping with a non-empty name and
+      state present or absent.
+    quiet: true
+
+- name: Look up existing state for user {{ item.name }}
+  ansible.builtin.set_fact:
+    _singbox_existing_user: >-
+      {{ singbox_state_data.users | default([], true)
+         | selectattr('name', 'equalto', item.name)
+         | list | first | default({}) }}
+  no_log: true
+
+- name: Resolve username for user {{ item.name }}
+  ansible.builtin.set_fact:
+    _singbox_user_username: >-
+      {%- if item.username is defined -%}
+      {{ item.username }}
+      {%- elif _singbox_existing_user.username is defined -%}
+      {{ _singbox_existing_user.username }}
+      {%- else -%}
+      {{ item.name }}
+      {%- endif -%}
+  no_log: true
+
+- name: Resolve password for user {{ item.name }}
+  ansible.builtin.set_fact:
+    _singbox_user_password: >-
+      {%- if item.password is defined -%}
+      {{ item.password }}
+      {%- else -%}
+      {{ _singbox_existing_user.password | default('', true) }}
+      {%- endif -%}
+  no_log: true
+
+- name: Generate password for user {{ item.name }}
+  ansible.builtin.set_fact:
+    _singbox_user_password: "{{ lookup('password', '/dev/null length=32 chars=0123456789abcdef') }}"
+  when:
+    - _singbox_user_password | length == 0
+    - item.state | default('present') == 'present'
+  no_log: true
+
+- name: Register user {{ item.name }}
+  ansible.builtin.set_fact:
+    singbox_effective_users: >-
+      {{ singbox_effective_users + [{
+           'name': item.name,
+           'username': _singbox_user_username,
+           'password': _singbox_user_password,
+           'state': item.state | default('present')
+         }] }}
+  no_log: true

@@ -1,0 +1,10 @@
+{% set scheme = 'quic' if singbox_enable_quic | bool else 'https' %}
+{% set proxy_url = scheme ~ '://'
+  ~ (singbox_client.username | urlencode) ~ ':'
+  ~ (singbox_client.password | urlencode) ~ '@'
+  ~ singbox_domain ~ ':' ~ (singbox_port | int) %}
+{
+  "listen": {{ ('socks://127.0.0.1:' ~ (singbox_client_inbound_port | int)) | to_json }},
+  "proxy": {{ proxy_url | to_json }},
+  "log": ""
+}

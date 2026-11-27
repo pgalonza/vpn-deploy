@@ -1,0 +1,100 @@
+---
+- name: Publish client artifacts
+  when: singbox_publish_artifacts | bool
+  block:
+    - name: Ensure the local artifacts directory exists
+      ansible.builtin.file:
+        path: "{{ singbox_artifacts_dir }}"
+        state: directory
+        mode: "0700"
+      delegate_to: localhost
+      become: false
+
+    - name: Render per-client sing-box configuration files
+      ansible.builtin.template:
+        src: clients/sing-box.json.j2
+        dest: "{{ singbox_artifacts_dir }}/client-{{ item.name }}.json"
+        mode: "0600"
+      delegate_to: localhost
+      become: false
+      loop: "{{ singbox_effective_users | selectattr('state', 'equalto', 'present') | list }}"
+      loop_control:
+        label: "{{ item.name }}"
+      vars:
+        singbox_client: "{{ item }}"
+
+    - name: Render per-client NaiveProxy configuration files
+      ansible.builtin.template:
+        src: clients/naive.json.j2
+        dest: "{{ singbox_artifacts_dir }}/naive-client-{{ item.name }}.json"
+        mode: "0600"
+      delegate_to: localhost
+      become: false
+      loop: "{{ singbox_effective_users | selectattr('state', 'equalto', 'present') | list }}"
+      loop_control:
+        label: "{{ item.name }}"
+      vars:
+        singbox_client: "{{ item }}"
+
+    - name: Build the list of present client names
+      ansible.builtin.set_fact:
+        singbox_present_client_names: >-
+          {{ singbox_effective_users
+             | selectattr('state', 'equalto', 'present')
+             | map(attribute='name') | list }}
+
+    - name: Find published sing-box client artifacts
+      ansible.builtin.find:
+        paths: "{{ singbox_artifacts_dir }}"
+        patterns: "client-*.json"
+      delegate_to: localhost
+      become: false
+      register: singbox_client_artifacts
+
+    - name: Remove sing-box artifacts of revoked or removed clients
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      delegate_to: localhost
+      become: false
+      loop: "{{ singbox_client_artifacts.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      when: >-
+        (item.path | basename | regex_replace('^client-', '') | regex_replace('[.]json$', ''))
+        not in singbox_present_client_names
+
+    - name: Find published NaiveProxy client artifacts
+      ansible.builtin.find:
+        paths: "{{ singbox_artifacts_dir }}"
+        patterns: "naive-client-*.json"
+      delegate_to: localhost
+      become: false
+      register: singbox_naive_artifacts
+
+    - name: Remove NaiveProxy artifacts of revoked or removed clients
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      delegate_to: localhost
+      become: false
+      loop: "{{ singbox_naive_artifacts.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+      when: >-
+        (item.path | basename | regex_replace('^naive-client-', '') | regex_replace('[.]json$', ''))
+        not in singbox_present_client_names
+
+    - name: Render connection links
+      ansible.builtin.template:
+        src: links.txt.j2
+        dest: "{{ singbox_artifacts_dir }}/links.txt"
+        mode: "0600"
+      delegate_to: localhost
+      become: false
+
+    - name: Show connection links
+      ansible.builtin.debug:
+        msg: "{{ lookup('file', singbox_artifacts_dir ~ '/links.txt').splitlines() }}"
+      delegate_to: localhost
+      become: false

@@ -1,0 +1,57 @@
+{% set present_users = singbox_effective_users | selectattr('state', 'equalto', 'present') | list %}
+{% set acme_provider = {
+  'type': 'acme',
+  'tag': 'acme',
+  'domain': [singbox_domain],
+  'data_directory': singbox_acme_data_dir,
+  'email': singbox_acme_email,
+  'provider': singbox_acme_provider
+} %}
+{% if singbox_acme_challenge == 'dns' %}
+{%   set _ = acme_provider.update({'dns01_challenge': singbox_acme_dns01}) %}
+{% elif singbox_port | int != 443 %}
+{%   set _ = acme_provider.update({'disable_tls_alpn_challenge': true}) %}
+{% endif %}
+{
+  "$schema": "https://sing-box.sagernet.org/schema.json",
+  "log": {
+    "level": {{ singbox_log_level | to_json }},
+    "timestamp": true
+  },
+  "certificate_providers": [
+    {{ acme_provider | to_json }}
+  ],
+  "inbounds": [
+    {
+      "type": "naive",
+      "tag": "naive-in",
+      "listen": {{ singbox_bind | to_json }},
+      "listen_port": {{ singbox_port | int }},
+{% if not (singbox_enable_quic | bool) %}
+      "network": "tcp",
+{% endif %}
+      "users": [
+{% for user in present_users %}
+        {{ {'username': user.username, 'password': user.password} | to_json }}{{ "," if not loop.last else "" }}
+{% endfor %}
+      ],
+{% if singbox_enable_quic | bool %}
+      "quic_congestion_control": {{ singbox_quic_congestion_control | to_json }},
+{% endif %}
+      "tls": {
+        "enabled": true,
+        "server_name": {{ singbox_domain | to_json }},
+        "certificate_provider": "acme"
+      }
+    }
+  ],
+  "outbounds": [
+    {
+      "type": "direct",
+      "tag": "direct"
+    }
+  ],
+  "route": {
+    "final": "direct"
+  }
+}

@@ -1,0 +1,5 @@
+---
+- name: Restart sing-box container
+  community.docker.docker_compose_v2:
+    project_src: "{{ singbox_compose_dir }}"
+    state: restarted

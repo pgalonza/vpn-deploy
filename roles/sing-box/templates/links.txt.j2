@@ -1,0 +1,6 @@
+{% for client in singbox_effective_users | selectattr('state', 'equalto', 'present') | list %}
+naive+https://{{ client.username | urlencode }}:{{ client.password | urlencode }}@{{ singbox_domain }}:{{ singbox_port }}#{{ ('singbox-' ~ inventory_hostname ~ '-' ~ client.name) | urlencode }}
+{% if singbox_enable_quic | bool %}
+naive+quic://{{ client.username | urlencode }}:{{ client.password | urlencode }}@{{ singbox_domain }}:{{ singbox_port }}#{{ ('singbox-' ~ inventory_hostname ~ '-' ~ client.name ~ '-h3') | urlencode }}
+{% endif %}
+{% endfor %}

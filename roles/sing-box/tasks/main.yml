@@ -1,0 +1,27 @@
+---
+# sing-box role entry point (NaiveProxy inbound).
+# Task files are imported statically so that tags are inherited by all
+# inner tasks.
+#
+# Tags:
+#   sing-box  full deployment (secrets -> deploy -> artifacts)
+
+- name: Resolve secrets and state
+  ansible.builtin.import_tasks: secrets.yml
+  tags:
+    - sing-box
+
+- name: Deploy sing-box
+  ansible.builtin.import_tasks: deploy.yml
+  tags:
+    - sing-box
+
+- name: Apply pending handlers before publishing artifacts
+  ansible.builtin.meta: flush_handlers
+  tags:
+    - sing-box
+
+- name: Publish client artifacts
+  ansible.builtin.import_tasks: artifacts.yml
+  tags:
+    - sing-box

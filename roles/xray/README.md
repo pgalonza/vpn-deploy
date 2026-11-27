@@ -42,6 +42,10 @@ VLESS inbound protected by REALITY and the `xtls-rprx-vision` flow.
 | `xray_reality_server_names` | `[]` | **Required.** e.g. `["www.microsoft.com"]` |
 | `xray_reality_spider_x` | `/` | `spiderX` value |
 | `xray_clients` | `phone`, `laptop` | Full list of `{ name, state?, uuid?, short_id?, flow? }` |
+| `xray_client_force_dns_through_proxy` | `true` | Route DNS reaching Xray via the VLESS outbound in `client.json` |
+| `xray_client_dns_inbound` | `false` | Add a local `dokodemo-door` DNS listener to `client.json` |
+| `xray_client_dns_inbound_port` | `5353` | Local DNS listener port |
+| `xray_client_dns_server` | `1.1.1.1` | Upstream DNS server used by the DNS listener |
 | `xray_state_file` | `local-files/xray/<host>.yml` | Controller-side state (0600) |
 | `xray_artifacts_dir` | `local-files/xray/<host>/` | Controller-side artifacts (0700) |
 | `xray_publish_artifacts` | `true` | Write artifacts on the controller |
@@ -117,6 +121,46 @@ Artifacts of revoked or removed clients are deleted automatically. Removing
 re-rendered on the next run).
 
 `local-files/` is in `.gitignore`.
+
+## DNS leak protection (clients)
+
+A `vless://` link cannot carry DNS settings, so DNS behaviour is configured in
+the client application. The generated `client-<name>.json` already routes DNS
+that reaches Xray through the VLESS outbound (`xray_client_force_dns_through_proxy`).
+This only helps clients that import the JSON directly; GUI clients that import
+the link must be configured in the app.
+
+### v2rayNG (Android)
+
+1. Import the link and enable VPN/TUN mode (not just a local SOCKS proxy).
+2. Settings → DNS: set `1.1.1.1` (or a DoH URL if the version supports it).
+3. Enable **Fake DNS** if available, so names are resolved on the server and no
+   client-side DNS queries leave the device.
+4. If the version offers "DNS through proxy"/DNS routing, enable it.
+5. Do not enable LAN bypass if it lets DNS escape the tunnel.
+
+### OneXray
+
+Use the same settings: VPN/TUN mode, a custom DNS server, Fake DNS and
+DNS-through-proxy where available. If OneXray can import a full JSON profile,
+use `client-<name>.json` instead of the link — it already contains the DNS
+routing rule.
+
+### Optional local DNS listener
+
+Set `xray_client_dns_inbound: true` to add a `dokodemo-door` listener on
+`127.0.0.1:<xray_client_dns_inbound_port>` (default `5353`). On Linux/OpenWrt
+the system resolver can then be pointed at it; queries are forwarded through
+the tunnel to `xray_client_dns_server`.
+
+### Verification
+
+- On the server: `tcpdump -ni any udp port 53` — DNS from the client should
+  arrive through the tunnel.
+- On the client: check `https://1.1.1.1/help` or `dnsleaktest.com`; the resolver
+  must not be the ISP's.
+- If DNS still resolves locally, the app is resolving names itself — enable
+  FakeDNS or DNS-through-proxy.
 
 ## Firewall note
 

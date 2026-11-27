@@ -30,6 +30,18 @@ xray_clients:
   - { name: phone }
   - { name: laptop }
 
+# --- Client-side DNS (generated client.json only) ---
+# GUI clients that import vless:// links ignore these settings and must be
+# configured in the app itself (see the DNS leak protection section).
+# xray_client_force_dns_through_proxy routes DNS that reaches Xray through the
+# VLESS outbound instead of resolving it locally.
+# xray_client_dns_inbound exposes a local DNS listener for systems where the
+# resolver can be pointed at 127.0.0.1:<port>.
+xray_client_force_dns_through_proxy: true
+xray_client_dns_inbound: false
+xray_client_dns_inbound_port: 5353
+xray_client_dns_server: "1.1.1.1"
+
 # --- Artifacts and state (controller side) ---
 xray_state_file: "{{ playbook_dir }}/local-files/xray/{{ inventory_hostname }}.yml"
 xray_artifacts_dir: "{{ playbook_dir }}/local-files/xray/{{ inventory_hostname }}"

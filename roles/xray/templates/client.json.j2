@@ -4,6 +4,7 @@
   },
   "inbounds": [
     {
+      "tag": "socks-in",
       "listen": "127.0.0.1",
       "port": 10808,
       "protocol": "socks",
@@ -11,10 +12,22 @@
         "auth": "noauth",
         "udp": true
       }
-    }
+    }{% if xray_client_dns_inbound | bool %},
+    {
+      "tag": "dns-in",
+      "listen": "127.0.0.1",
+      "port": {{ xray_client_dns_inbound_port | int }},
+      "protocol": "dokodemo-door",
+      "settings": {
+        "address": {{ xray_client_dns_server | to_json }},
+        "port": 53,
+        "network": "udp"
+      }
+    }{% endif %}
   ],
   "outbounds": [
     {
+      "tag": "proxy",
       "protocol": "vless",
       "settings": {
         "vnext": [
@@ -43,5 +56,14 @@
         }
       }
     }
-  ]
+  ]{% if xray_client_force_dns_through_proxy | bool %},
+  "routing": {
+    "rules": [
+      {
+        "type": "field",
+        "port": "53",
+        "outboundTag": "proxy"
+      }
+    ]
+  }{% endif %}
 }

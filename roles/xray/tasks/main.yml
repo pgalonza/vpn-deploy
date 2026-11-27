@@ -4,12 +4,7 @@
 # inner tasks.
 #
 # Tags:
-#   xray         full deployment (preflight -> secrets -> deploy -> artifacts -> verify)
-#   xray-probe   probe the REALITY destination (TLS 1.3 + ALPN h2)
-#   xray-verify  smoke-test the certificate served by the public endpoint
-#
-# xray-probe and xray-verify are also tagged `never`, so they only run when
-# requested explicitly.
+#   xray  full deployment (secrets -> deploy -> artifacts)
 
 - name: Resolve secrets and state
   ansible.builtin.import_tasks: secrets.yml
@@ -21,7 +16,7 @@
   tags:
     - xray
 
-- name: Apply pending handlers before verification
+- name: Apply pending handlers before publishing artifacts
   ansible.builtin.meta: flush_handlers
   tags:
     - xray

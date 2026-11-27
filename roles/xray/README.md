@@ -14,8 +14,6 @@ VLESS inbound protected by REALITY and the `xtls-rprx-vision` flow.
 - Target host: AlmaLinux 9 (or another RHEL 9 clone) with Docker and Docker
   Compose v2.
 - Collections: `community.docker`, `ansible.posix`.
-- `openssl` on the target host is used by the optional `xray-probe` and
-  `xray-verify` checks.
 - Port `443/tcp` must be reachable from clients; the port is published by
   Docker.
 
@@ -23,12 +21,7 @@ VLESS inbound protected by REALITY and the `xtls-rprx-vision` flow.
 
 | Tag | What it runs |
 |---|---|
-| `xray` | Full deployment: preflight, secrets, deploy, artifacts, healthcheck |
-| `xray-probe` | Probe the REALITY destination (TLS 1.3 + ALPN `h2`) |
-| `xray-verify` | Smoke-test the certificate served by the public endpoint |
-
-`xray-probe` and `xray-verify` are tagged `never` and are not part of the
-default run; invoke them explicitly with `--tags`.
+| `xray` | Full deployment: secrets, deploy, artifacts |
 
 ## Variables
 
@@ -42,7 +35,6 @@ default run; invoke them explicitly with `--tags`.
 | `xray_port` | `443` | Public listening port |
 | `xray_bind` | `0.0.0.0` | Bind address for the published port |
 | `xray_public_host` | `ansible_host` | Host used in generated links |
-| `xray_verify_host` | `xray_public_host` | Host used by the smoke test |
 | `xray_log_level` | `warning` | Xray log level |
 | `xray_access_log` | `false` | Enable the access log (tmpfs-backed) |
 | `xray_block_bittorrent` | `true` | Route BitTorrent traffic to `blackhole` |
@@ -73,10 +65,6 @@ shortId stored in the state file, including an empty one.
 ```bash
 # Full deployment
 ansible-playbook -i inventory.yml xray.yml
-
-# Optional design-time checks
-ansible-playbook -i inventory.yml xray.yml --tags xray-probe
-ansible-playbook -i inventory.yml xray.yml --tags xray-verify
 ```
 
 ## Scenarios
@@ -112,9 +100,8 @@ the private key — back it up.
 
 ### Change the destination
 
-Change `xray_reality_dest` and `xray_reality_server_names`, run
-`--tags xray-probe` first. Existing client links only need updating if the SNI
-changes.
+Change `xray_reality_dest` and `xray_reality_server_names`, then run the
+playbook. Existing client links only need updating if the SNI changes.
 
 ## Artifacts
 
@@ -151,8 +138,8 @@ ansible-playbook -i inventory.yml server-prepare.yml --tags tuning
 - REALITY is incompatible with mux, and `flow` must match on server and client.
 - Only `xtls-rprx-vision` is valid for the pinned Xray version;
   `xtls-rprx-vision-udp443` is not supported.
-- `config.json` contains the REALITY private key and is owned by the container
-  UID with mode `0600`.
+- `config.json` contains the REALITY private key. It is owned by `65532:65532`
+  with mode `0640` so the non-root container user can read it.
 - `vision_tls`, mldsa65, ws/gRPC/XHTTP and CDN setups are out of scope for v1.
 - The state file holds the REALITY private key. Losing it means rotating the
   keypair and re-issuing every client link.
@@ -163,8 +150,7 @@ ansible-playbook -i inventory.yml server-prepare.yml --tags tuning
   `xray_private_key`, `xray_public_key`, `xray_rotate_clients`,
   `xray_rotate_private_key` and `xray_tune_bbr` are removed.
 - Tags `xray-secrets`, `xray-deploy`, `xray-artifacts`, `xray-tune` and
-  `xray-rotate` are removed. Use the full `xray` run, plus `xray-probe` and
-  `xray-verify` for the optional checks.
+  `xray-rotate` are removed. Use the full `xray` run.
 - Clients present in the state file but missing from `xray_clients` are
   forgotten on the first run. Back up `local-files/xray/` or add them with
   `state: absent` before upgrading.

@@ -227,9 +227,7 @@ VLESS + XTLS-Vision + REALITY endpoint (optional).
 - Generates and persists the REALITY keypair and per-client UUIDs/shortIds on the controller
 - Deploys the Xray container with a hardened compose file (`read_only`, `cap_drop`, exec healthcheck)
 - Publishes `links.txt` and `client-<name>.json` into `local-files/xray/<host>/`
-- Waits for the container healthcheck and cleans up artifacts of revoked clients
-- Optional checks: `--tags xray-probe` (REALITY destination, TLS 1.3 + ALPN h2) and
-  `--tags xray-verify` (public endpoint serves the destination certificate)
+- Starts the container (healthcheck is defined in the compose file) and cleans up artifacts of revoked clients
 
 BBR tuning moved to `server-prepare.yml` (`--tags tuning`).
 

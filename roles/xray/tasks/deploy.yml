@@ -11,9 +11,9 @@
   ansible.builtin.template:
     src: config.json.j2
     dest: "{{ xray_compose_dir }}/config.json"
-    owner: "{{ vpn_user }}"
-    group: "{{ vpn_user }}"
-    mode: "0600"
+    owner: 65532
+    group: "65532"
+    mode: "0640"
   notify: Restart Xray container
 
 - name: Render docker-compose.yml

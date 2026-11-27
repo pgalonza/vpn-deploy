@@ -8,7 +8,6 @@ xray_compose_dir: "/home/{{ vpn_user }}/{{ xray_dir }}"
 xray_port: 443
 xray_bind: 0.0.0.0
 xray_public_host: "{{ ansible_host | default(inventory_hostname) }}"
-xray_verify_host: "{{ xray_public_host }}"
 
 # --- Logs and routing ---
 xray_log_level: warning

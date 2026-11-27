@@ -138,8 +138,11 @@ ansible-playbook -i inventory.yml server-prepare.yml --tags tuning
 - REALITY is incompatible with mux, and `flow` must match on server and client.
 - Only `xtls-rprx-vision` is valid for the pinned Xray version;
   `xtls-rprx-vision-udp443` is not supported.
-- `config.json` contains the REALITY private key. It is owned by `65532:65532`
-  with mode `0640` so the non-root container user can read it.
+- `config/config.json` contains the REALITY private key. It is owned by
+  `65532:65532` with mode `0640` so the non-root container user can read it.
+  The whole `config/` directory is mounted read-only into the container, which
+  overrides the image's `VOLUME` and prevents stale default configs from
+  leaking in.
 - `vision_tls`, mldsa65, ws/gRPC/XHTTP and CDN setups are out of scope for v1.
 - The state file holds the REALITY private key. Losing it means rotating the
   keypair and re-issuing every client link.
@@ -156,3 +159,8 @@ ansible-playbook -i inventory.yml server-prepare.yml --tags tuning
   `state: absent` before upgrading.
 - The `short_ids` key in the state file is ignored and dropped on the next
   write.
+- The rendered config moved from `config.json` in the compose directory to
+  `config/config.json`. The `config/` directory is mounted into the container
+  instead of the single file, so the image's anonymous config volume is no
+  longer used. Recreate the service (or run `docker compose down -v` once) to
+  drop the old anonymous volume.

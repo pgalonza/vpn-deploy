@@ -7,10 +7,18 @@
     group: "{{ vpn_user }}"
     mode: "0755"
 
+- name: Ensure the Xray config directory exists
+  ansible.builtin.file:
+    path: "{{ xray_compose_dir }}/config"
+    state: directory
+    owner: "{{ vpn_user }}"
+    group: "{{ vpn_user }}"
+    mode: "0755"
+
 - name: Render Xray configuration
   ansible.builtin.template:
     src: config.json.j2
-    dest: "{{ xray_compose_dir }}/config.json"
+    dest: "{{ xray_compose_dir }}/config/config.json"
     owner: 65532
     group: "65532"
     mode: "0640"

@@ -14,7 +14,7 @@ services:
     ports:
       - "{{ xray_bind }}:{{ xray_port }}:{{ xray_port }}/tcp"
     volumes:
-      - ./config.json:/usr/local/etc/xray/config.json:ro
+      - ./config:/usr/local/etc/xray:ro
     tmpfs:
       - /tmp:rw,noexec,nosuid,size=16m,mode=1777
       - /var/log/xray:rw,noexec,nosuid,size=16m,mode=1777
